@@ -1,0 +1,63 @@
+# PostgreSQL Deployment for the Kubernetes Mastery development environment.
+#
+# PostgreSQL runs inside the Kubernetes cluster.
+# Persistent data is stored through postgresql-pvc.
+# The PostgreSQL password is supplied through a Kubernetes Secret.
+
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: postgresql
+  namespace: kubernetes-mastery
+
+spec:
+  # We use one PostgreSQL Pod because this is a development environment.
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: postgresql
+
+  template:
+    metadata:
+      labels:
+        app: postgresql
+
+    spec:
+      containers:
+        - name: postgresql
+
+          # PostgreSQL version used by the project.
+          image: postgres:17-alpine
+
+          ports:
+            - containerPort: 5432
+              protocol: TCP
+
+          env:
+            # PostgreSQL database created during initialization.
+            - name: POSTGRES_DB
+              value: kubernetes_mastery
+
+            # PostgreSQL application user.
+            - name: POSTGRES_USER
+              value: kubernetes_mastery
+
+            # PostgreSQL password comes from Kubernetes Secret.
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgresql-secret
+                  key: POSTGRES_PASSWORD
+
+          volumeMounts:
+            # PostgreSQL stores its database files here.
+            - name: postgresql-storage
+              mountPath: /var/lib/postgresql/data
+
+      volumes:
+        - name: postgresql-storage
+
+          persistentVolumeClaim:
+            claimName: postgresql-pvc
