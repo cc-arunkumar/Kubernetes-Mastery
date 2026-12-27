@@ -1,4 +1,9 @@
+from dotenv import load_dotenv
 from fastapi import FastAPI
+
+from app.database import get_database_connection
+
+load_dotenv()
 
 
 app = FastAPI(
@@ -21,4 +26,17 @@ def read_root() -> dict[str, str]:
 def health_check() -> dict[str, str]:
     return {
         "status": "healthy",
+    }
+
+
+@app.get("/health/database")
+def database_health_check() -> dict[str, str]:
+    with get_database_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+            cursor.fetchone()
+
+    return {
+        "status": "healthy",
+        "database": "connected",
     }
